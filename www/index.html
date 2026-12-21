@@ -3,20 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d14" />
+  <meta name="theme-color" content="#07080d" />
   <title>FinanzApp</title>
   <style>
     :root {
+      --accent: #fa2d48;
+      --accent-rgb: 250, 45, 72;
+      --semantic-income: #30d158;
+      --semantic-expense: #ff453a;
+      --income-color: #fa2d48;
+      --expense-color: #ff453a;
+
+      --glass-bg: rgba(18, 20, 28, 0.66);
+      --glass-elevated: rgba(28, 31, 42, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-blur: 24px;
+      --scrim-top: rgba(7, 8, 13, 0.42);
+      --scrim-bottom: rgba(7, 8, 13, 0.82);
+      --blob-opacity: 0.46;
+
+      --tab-bg-blur: 0px;
+      --tab-shader-opacity: 0.42;
+      --tab-under-fade: 0.88;
+
+      --text-main: #f5f7ff;
+      --text-muted: #b8c0d4;
       --ease-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
       --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
-      --bg-base: #090b12;
-      --surface: rgba(13, 16, 26, 0.84);
-      --surface-elevated: rgba(22, 27, 43, 0.9);
-      --border: rgba(255, 255, 255, 0.16);
-      --text-main: #f5f7ff;
-      --text-muted: #c2c9de;
-      --accent: #30d158;
-      --danger: #ff453a;
+      --tactile-scale: 0.95;
     }
 
     * {
@@ -28,7 +42,7 @@
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background: var(--bg-base);
+      background: #07080d;
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
       overflow-x: hidden;
@@ -37,13 +51,15 @@
     /* Fondo animado tipo Apple Music */
     .am-bg {
       position: fixed;
-      inset: -25vmax;
+      inset: -26vmax;
       z-index: -2;
       pointer-events: none;
       overflow: hidden;
-      background: var(--bg-base);
-      filter: blur(74px) saturate(1.35);
+      background: #07080d;
+      filter: blur(calc(76px + var(--tab-bg-blur))) saturate(1.42);
       transform: translateZ(0);
+      opacity: var(--blob-opacity);
+      transition: opacity 0.45s var(--ease-smooth), filter 0.35s var(--ease-smooth);
     }
 
     .am-blob {
@@ -51,230 +67,319 @@
       width: 58vmax;
       height: 58vmax;
       border-radius: 999px;
-      opacity: 0.42;
       will-change: transform;
       mix-blend-mode: screen;
     }
 
-    .am-blob--1 {
-      top: -10%;
-      left: -10%;
-      background: radial-gradient(circle at 30% 30%, #ff375f, transparent 65%);
-      animation: amDrift1 18s ease-in-out infinite alternate;
-    }
+    .am-blob--1 { top: -10%; left: -10%; background: radial-gradient(circle at 30% 30%, var(--accent), transparent 66%); animation: amDrift1 18s ease-in-out infinite alternate; }
+    .am-blob--2 { top: 12%; right: -18%; background: radial-gradient(circle at 60% 40%, #5e5ce6, transparent 66%); animation: amDrift2 22s ease-in-out infinite alternate; }
+    .am-blob--3 { bottom: -20%; left: 16%; background: radial-gradient(circle at 50% 60%, #0a84ff, transparent 66%); animation: amDrift3 26s ease-in-out infinite alternate; }
+    .am-blob--4 { bottom: 4%; right: 10%; background: radial-gradient(circle at 40% 50%, #ff9f0a, transparent 66%); animation: amDrift4 20s ease-in-out infinite alternate; }
 
-    .am-blob--2 {
-      top: 12%;
-      right: -18%;
-      background: radial-gradient(circle at 60% 40%, #5e5ce6, transparent 65%);
-      animation: amDrift2 22s ease-in-out infinite alternate;
-    }
-
-    .am-blob--3 {
-      bottom: -20%;
-      left: 16%;
-      background: radial-gradient(circle at 50% 60%, #0a84ff, transparent 65%);
-      animation: amDrift3 26s ease-in-out infinite alternate;
-    }
-
-    .am-blob--4 {
-      bottom: 4%;
-      right: 10%;
-      background: radial-gradient(circle at 40% 50%, #ff9f0a, transparent 65%);
-      animation: amDrift4 20s ease-in-out infinite alternate;
-    }
-
-    /* Velo oscuro para garantizar contraste WCAG legible en textos y montos */
     .am-scrim {
       position: fixed;
       inset: 0;
       z-index: -1;
       pointer-events: none;
       background:
-        radial-gradient(circle at 50% 0%, rgba(9, 11, 18, 0.35), rgba(9, 11, 18, 0.78) 72%),
-        linear-gradient(to bottom, rgba(9, 11, 18, 0.45), rgba(9, 11, 18, 0.72));
+        radial-gradient(circle at 50% 0%, var(--scrim-top), var(--scrim-bottom) 74%),
+        linear-gradient(to bottom, var(--scrim-top), var(--scrim-bottom));
+      transition: background 0.35s var(--ease-smooth);
     }
 
-    @keyframes amDrift1 {
-      0%   { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
-      100% { transform: translate3d(18%, 14%, 0) scale(1.16) rotate(26deg); }
+    /* Difuminar bajo la barra inferior */
+    .under-bar-fade {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 150px;
+      z-index: 15;
+      pointer-events: none;
+      opacity: var(--tab-under-fade);
+      background: linear-gradient(to top, rgba(7, 8, 13, 0.96), rgba(7, 8, 13, 0));
+      transition: opacity 0.25s var(--ease-smooth);
     }
 
-    @keyframes amDrift2 {
-      0%   { transform: translate3d(0, 0, 0) scale(1.06) rotate(0deg); }
-      100% { transform: translate3d(-18%, 15%, 0) scale(0.95) rotate(-32deg); }
-    }
-
-    @keyframes amDrift3 {
-      0%   { transform: translate3d(0, 0, 0) scale(0.96) rotate(0deg); }
-      100% { transform: translate3d(14%, -16%, 0) scale(1.18) rotate(20deg); }
-    }
-
-    @keyframes amDrift4 {
-      0%   { transform: translate3d(0, 0, 0) scale(1.04) rotate(0deg); }
-      100% { transform: translate3d(-14%, -12%, 0) scale(1.1) rotate(-22deg); }
-    }
+    @keyframes amDrift1 { 0% { transform: translate3d(0,0,0) scale(1) rotate(0deg); } 100% { transform: translate3d(18%,14%,0) scale(1.16) rotate(26deg); } }
+    @keyframes amDrift2 { 0% { transform: translate3d(0,0,0) scale(1.06) rotate(0deg); } 100% { transform: translate3d(-18%,15%,0) scale(0.95) rotate(-32deg); } }
+    @keyframes amDrift3 { 0% { transform: translate3d(0,0,0) scale(0.96) rotate(0deg); } 100% { transform: translate3d(14%,-16%,0) scale(1.18) rotate(20deg); } }
+    @keyframes amDrift4 { 0% { transform: translate3d(0,0,0) scale(1.04) rotate(0deg); } 100% { transform: translate3d(-14%,-12%,0) scale(1.1) rotate(-22deg); } }
 
     .app {
       max-width: 540px;
       margin: 0 auto;
       padding:
-        calc(env(safe-area-inset-top) + 18px)
+        calc(env(safe-area-inset-top) + 14px)
         16px
-        calc(env(safe-area-inset-bottom) + 28px);
+        calc(env(safe-area-inset-bottom) + 108px);
     }
 
-    .header {
+    .topbar {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       margin-bottom: 16px;
     }
+    .topbar h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
 
-    .header h1 {
-      margin: 0;
-      font-size: 1.6rem;
-      letter-spacing: -0.02em;
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-main);
+      backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.42s var(--ease-spring);
+    }
+    .icon-btn:active { transform: scale(var(--tactile-scale)); transition-duration: 0.12s; }
+
+    .view { display: none; }
+    .view.is-active { display: block; animation: springPop 0.45s var(--ease-spring) both; }
+
+    @keyframes springPop {
+      0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
 
     .glass-card {
-      background: var(--surface);
-      backdrop-filter: blur(24px) saturate(140%);
-      -webkit-backdrop-filter: blur(24px) saturate(140%);
-      border: 1px solid var(--border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+      border: 1px solid var(--glass-border);
       border-radius: 22px;
       padding: 18px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
-      transition: transform 0.42s var(--ease-spring), border-color 0.25s var(--ease-smooth);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
     }
 
-    .balance-label {
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      margin: 0 0 6px;
-    }
+    .balance-label { color: var(--text-muted); font-size: 0.9rem; margin: 0 0 6px; }
+    .balance-value { margin: 0; font-size: 2.2rem; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 
-    .balance-value {
-      margin: 0;
-      font-size: 2.25rem;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1.2fr 0.8fr auto;
-      gap: 10px;
-      margin-top: 14px;
-    }
-
+    .form-grid { display: grid; grid-template-columns: 1.2fr 0.8fr auto; gap: 10px; margin-top: 14px; }
     input, select {
       width: 100%;
       border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--surface-elevated);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-elevated);
       color: var(--text-main);
       padding: 12px 13px;
       font-size: 0.95rem;
       outline: none;
     }
 
-    input::placeholder {
-      color: var(--text-muted);
-    }
-
-    .spring-btn {
-      border: 1px solid rgba(255, 255, 255, 0.18);
+    .btn-accent {
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 14px;
-      background: #0a84ff;
+      background: var(--accent);
       color: #ffffff;
       font-weight: 600;
       font-size: 0.95rem;
       padding: 12px 16px;
       cursor: pointer;
-      transition: transform 0.45s var(--ease-spring), opacity 0.2s var(--ease-smooth);
+      transition: transform 0.45s var(--ease-spring);
     }
-
-    .spring-btn:active {
-      transform: scale(0.92);
-      transition-duration: 0.12s;
-    }
+    .btn-accent:active { transform: scale(var(--tactile-scale)); transition-duration: 0.12s; }
 
     .section-title {
-      margin: 22px 4px 10px;
-      font-size: 0.95rem;
+      margin: 22px 4px 9px;
+      font-size: 0.8rem;
       font-weight: 600;
       color: var(--text-muted);
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.07em;
     }
 
-    /* Lista con rebote escalonado */
-    .tx-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
+    .tx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
     .tx-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 14px 16px;
       border-radius: 18px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
       transition: transform 0.42s var(--ease-spring);
     }
-
-    .tx-item:active {
-      transform: scale(0.97);
-      transition-duration: 0.12s;
-    }
-
-    .tx-item.is-bouncing {
-      animation: listBounceIn 0.58s var(--ease-spring) both;
-      animation-delay: calc(var(--i, 0) * 55ms);
-    }
+    .tx-item:active { transform: scale(var(--tactile-scale)); transition-duration: 0.12s; }
+    .tx-item.is-bouncing { animation: listBounceIn 0.56s var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 55ms); }
 
     @keyframes listBounceIn {
-      0% {
-        opacity: 0;
-        transform: translate3d(0, 22px, 0) scale(0.94);
-      }
-      65% {
-        opacity: 1;
-        transform: translate3d(0, -4px, 0) scale(1.01);
-      }
-      100% {
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1);
-      }
+      0% { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.95); }
+      65% { opacity: 1; transform: translate3d(0, -4px, 0) scale(1.01); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
 
-    .tx-concept {
-      font-weight: 600;
+    .tx-amount { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .tx-amount.income { color: var(--income-color); }
+    .tx-amount.expense { color: var(--expense-color); }
+
+    /* Ajustes agrupados */
+    .settings-note { margin: 0 4px 14px; font-size: 0.86rem; line-height: 1.4; color: var(--text-muted); }
+    .settings-group {
+      border-radius: 20px;
+      overflow: hidden;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    }
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .settings-row:last-child { border-bottom: none; }
+    .row-title { font-size: 0.98rem; font-weight: 600; margin: 0 0 3px; }
+    .row-desc { font-size: 0.82rem; color: var(--text-muted); margin: 0; line-height: 1.3; }
+    .row-control { flex-shrink: 0; display: flex; align-items: center; gap: 8px; }
+    .row-select { width: auto; min-width: 128px; padding: 8px 10px; border-radius: 12px; font-size: 0.9rem; }
+
+    .color-pill { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .color-swatch { width: 24px; height: 24px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.35); padding: 0; background: transparent; cursor: pointer; }
+
+    /* Selector visual Iconos y nombres / Solo iconos */
+    .mode-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    .mode-card {
+      border: 1.5px solid var(--glass-border);
+      background: var(--glass-bg);
+      border-radius: 18px;
+      padding: 14px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.38s var(--ease-spring), border-color 0.2s;
+    }
+    .mode-card.is-selected { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.14); }
+    .mode-card:active { transform: scale(var(--tactile-scale)); }
+    .mode-preview { display: flex; justify-content: center; gap: 16px; margin-bottom: 8px; font-size: 1.05rem; }
+    .mode-label { font-size: 0.9rem; font-weight: 600; display: block; }
+    .mode-check { margin-top: 6px; font-size: 0.85rem; color: var(--text-muted); }
+
+    /* Slider estilo iOS */
+    input[type="range"].ios-slider {
+      width: 140px;
+      padding: 0;
+      accent-color: var(--accent);
+      background: transparent;
+      border: none;
+    }
+
+    /* Lista editable de pestañas */
+    .tab-edit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tab-edit-row:last-child { border-bottom: none; }
+    .tab-edit-left { display: flex; align-items: center; gap: 10px; }
+    .check-btn {
+      width: 24px; height: 24px; border-radius: 999px;
+      border: 1.5px solid var(--text-muted);
+      background: transparent; color: #07080d; font-weight: 700; cursor: pointer;
+    }
+    .check-btn.is-on { background: var(--text-main); border-color: var(--text-main); }
+    .order-btns { display: flex; gap: 6px; }
+    .mini-btn {
+      border: 1px solid var(--glass-border);
+      background: var(--glass-elevated);
       color: var(--text-main);
+      border-radius: 9px;
+      padding: 5px 9px;
+      font-size: 0.82rem;
+      cursor: pointer;
     }
 
-    .tx-amount {
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
+    /* Switch estilo iOS */
+    .switch { position: relative; width: 52px; height: 31px; display: inline-block; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; border-radius: 999px; background: rgba(120, 120, 128, 0.42); transition: background 0.25s; cursor: pointer; }
+    .slider::before { content: ""; position: absolute; width: 27px; height: 27px; left: 2px; top: 2px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35); transition: transform 0.38s var(--ease-spring); }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(21px); }
+
+    /* Barra de pestañas inferior flotante */
+    .tabbar-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(env(safe-area-inset-bottom) + 10px);
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      padding: 0 14px;
+      pointer-events: none;
     }
 
-    .tx-amount.income { color: var(--accent); }
-    .tx-amount.expense { color: var(--danger); }
-
-    @media (prefers-reduced-motion: reduce) {
-      .am-blob, .tx-item.is-bouncing { animation: none !important; }
-      .glass-card, .spring-btn, .tx-item { transition: none !important; }
+    .tabbar {
+      position: relative;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+      overflow: hidden;
     }
+
+    .tabbar::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: var(--tab-shader-opacity);
+      background: radial-gradient(circle at 25% 50%, var(--accent), transparent 55%), radial-gradient(circle at 80% 50%, #5e5ce6, transparent 55%);
+      filter: blur(22px);
+    }
+
+    .tab-btn {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 68px;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.38s var(--ease-spring), background 0.25s, color 0.2s;
+    }
+
+    .tab-btn.is-active { background: rgba(255, 255, 255, 0.14); color: var(--text-main); }
+    .tab-btn:active { transform: scale(var(--tactile-scale)); }
+    .tab-icon { font-size: 1.05rem; line-height: 1; }
+    .tabbar.icons-only .tab-label { display: none; }
+    .tabbar.icons-only .tab-btn { min-width: 52px; padding: 11px 14px; }
+
+    .reset-btn { width: 100%; margin-top: 16px; padding: 13px; border-radius: 16px; border: 1px solid var(--glass-border); background: var(--glass-elevated); color: var(--text-main); font-weight: 600; cursor: pointer; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   </style>
 </head>
 <body>
@@ -285,97 +390,395 @@
     <div class="am-blob am-blob--4"></div>
   </div>
   <div class="am-scrim" aria-hidden="true"></div>
+  <div class="under-bar-fade" aria-hidden="true"></div>
 
   <main class="app">
-    <header class="header">
-      <h1>FinanzApp</h1>
-      <button class="spring-btn" id="replayBtn" type="button">Rebotar lista</button>
-    </header>
+    <!-- Inicio -->
+    <section class="view is-active" id="homeView">
+      <header class="topbar">
+        <h1>FinanzApp</h1>
+        <button class="icon-btn" id="openTabbarSettingsBtn" type="button">Barra</button>
+      </header>
 
-    <section class="glass-card">
-      <p class="balance-label">Balance disponible</p>
-      <p class="balance-value" id="balanceValue">$0.00</p>
+      <div class="glass-card">
+        <p class="balance-label">Balance disponible</p>
+        <p class="balance-value" id="balanceValue">$0.00</p>
+        <form class="form-grid" id="txForm">
+          <input id="conceptInput" type="text" placeholder="Concepto" required />
+          <input id="amountInput" type="number" step="0.01" placeholder="Monto" required />
+          <select id="typeInput" aria-label="Tipo">
+            <option value="expense">Gasto</option>
+            <option value="income">Ingreso</option>
+          </select>
+          <button class="btn-accent" type="submit" style="grid-column: 1 / -1;">Agregar movimiento</button>
+        </form>
+      </div>
 
-      <form class="form-grid" id="txForm">
-        <input id="conceptInput" type="text" placeholder="Concepto" required />
-        <input id="amountInput" type="number" step="0.01" placeholder="Monto" required />
-        <select id="typeInput" aria-label="Tipo">
-          <option value="expense">Gasto</option>
-          <option value="income">Ingreso</option>
-        </select>
-        <button class="spring-btn" type="submit" style="grid-column: 1 / -1;">Agregar movimiento</button>
-      </form>
+      <h2 class="section-title">Recientes</h2>
+      <ul class="tx-list" id="txList"></ul>
     </section>
 
-    <h2 class="section-title">Movimientos</h2>
-    <ul class="tx-list" id="txList"></ul>
+    <!-- Movimientos -->
+    <section class="view" id="activityView">
+      <header class="topbar"><h1>Movimientos</h1></header>
+      <ul class="tx-list" id="txListFull"></ul>
+    </section>
+
+    <!-- Resumen -->
+    <section class="view" id="summaryView">
+      <header class="topbar"><h1>Resumen</h1></header>
+      <div class="kpi-grid">
+        <div class="glass-card">
+          <p class="balance-label">Ingresos</p>
+          <p class="balance-value" style="font-size:1.45rem;color:var(--income-color);" id="sumIncome">$0.00</p>
+        </div>
+        <div class="glass-card">
+          <p class="balance-label">Gastos</p>
+          <p class="balance-value" style="font-size:1.45rem;color:var(--expense-color);" id="sumExpense">$0.00</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Apariencia -->
+    <section class="view" id="appearanceView">
+      <header class="topbar">
+        <button class="icon-btn" id="backHomeBtn" type="button">‹ Atrás</button>
+        <h1>Apariencia</h1>
+        <span style="width:72px;"></span>
+      </header>
+
+      <h2 class="section-title">Énfasis</h2>
+      <div class="settings-group">
+        <div class="settings-row">
+          <div><p class="row-title">Preajuste de color</p><p class="row-desc">Cambia la malla y botones.</p></div>
+          <select class="row-select" id="presetSelect">
+            <option value="apple-music">Apple Music</option>
+            <option value="emerald">Esmeralda</option>
+            <option value="indigo">Índigo</option>
+            <option value="amber">Ámbar</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div><p class="row-title">Color de énfasis</p><p class="row-desc">Tono exacto de la app.</p></div>
+          <div class="row-control color-pill">
+            <span id="accentHexLabel">#FA2D48</span>
+            <input class="color-swatch" type="color" id="accentColorInput" value="#fa2d48" />
+          </div>
+        </div>
+        <div class="settings-row">
+          <div><p class="row-title">Color de ingresos</p><p class="row-desc">Acento o verde semántico.</p></div>
+          <select class="row-select" id="incomeColorMode">
+            <option value="accent">Color de acento</option>
+            <option value="semantic">Verde semántico</option>
+          </select>
+        </div>
+      </div>
+
+      <h2 class="section-title">Cristal y rebote</h2>
+      <div class="settings-group">
+        <div class="settings-row">
+          <div><p class="row-title">Material de cristal</p><p class="row-desc">Transparencia de tarjetas.</p></div>
+          <select class="row-select" id="glassMaterialSelect">
+            <option value="transparent">Transparente</option>
+            <option value="balanced">Equilibrado</option>
+            <option value="solid">Alto contraste</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <div><p class="row-title">Respuesta táctil</p><p class="row-desc">Rebote y háptica al tocar.</p></div>
+          <label class="switch"><input type="checkbox" id="hapticToggle" checked /><span class="slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div><p class="row-title">Rebote en listas</p><p class="row-desc">Entrada escalonada.</p></div>
+          <label class="switch"><input type="checkbox" id="listBounceToggle" checked /><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <h2 class="section-title">Barra de pestañas</h2>
+      <p class="settings-note">Personaliza estilo, difuminado bajo la barra, shader y orden de pestañas[span_5](start_span)[span_5](end_span)[span_6](start_span)[span_6](end_span).</p>
+
+      <div class="mode-picker">
+        <div class="mode-card is-selected" id="modeLabelsCard" data-mode="labels">
+          <div class="mode-preview">⌂ ⇄ ◔</div>
+          <span class="mode-label">Iconos y nombres</span>
+          <span class="mode-check" id="modeLabelsCheck">✓</span>
+        </div>
+        <div class="mode-card" id="modeIconsCard" data-mode="icons">
+          <div class="mode-preview">⌂ ⇄ ◔</div>
+          <span class="mode-label">Solo iconos</span>
+          <span class="mode-check" id="modeIconsCheck">○</span>
+        </div>
+      </div>
+
+      <div class="settings-group" style="margin-top:12px;">
+        <div class="settings-row">
+          <div><p class="row-title">Difuminar bajo la barra</p><p class="row-desc">Oscurece el fondo detrás de la barra.</p></div>
+          <label class="switch"><input type="checkbox" id="underFadeToggle" checked /><span class="slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div><p class="row-title">Desenfoque del fondo</p><p class="row-desc" id="bgBlurLabel">0%</p></div>
+          <input class="ios-slider" type="range" id="bgBlurSlider" min="0" max="100" value="0" />
+        </div>
+        <div class="settings-row">
+          <div><p class="row-title">Shader de la barra</p><p class="row-desc">Resplandor animado tras las pestañas.</p></div>
+          <label class="switch"><input type="checkbox" id="tabShaderToggle" checked /><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <h2 class="section-title">Barra principal</h2>
+      <div class="settings-group" id="tabsEditor"></div>
+
+      <button class="reset-btn" id="resetAppearanceBtn" type="button">Restaurar apariencia y barra</button>
+    </section>
   </main>
 
-  <script>
-    const STORAGE_KEY = 'finanzapp_tx_v1';
-    const txListEl = document.getElementById('txList');
-    const balanceEl = document.getElementById('balanceValue');
-    const formEl = document.getElementById('txForm');
-    const replayBtn = document.getElementById('replayBtn');
+  <nav class="tabbar-wrap" aria-label="Navegación principal">
+    <div class="tabbar" id="tabbar"></div>
+  </nav>
 
-    let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || [
+  <script>
+    const TX_KEY = 'finanzapp_tx_v1';
+    const STATE_KEY = 'finanzapp_ui_v2';
+    const PRESETS = { 'apple-music': '#fa2d48', emerald: '#30d158', indigo: '#5e5ce6', amber: '#ff9f0a' };
+
+    const DEFAULT_TABS = [
+      { id: 'homeView', label: 'Inicio', icon: '⌂', visible: true },
+      { id: 'activityView', label: 'Movimientos', icon: '⇄', visible: true },
+      { id: 'summaryView', label: 'Resumen', icon: '◔', visible: true },
+      { id: 'appearanceView', label: 'Apariencia', icon: '✦', visible: true }
+    ];
+
+    const DEFAULT_STATE = {
+      activeTab: 'homeView',
+      preset: 'apple-music',
+      accent: '#fa2d48',
+      incomeColorMode: 'accent',
+      glassMaterial: 'transparent',
+      haptic: true,
+      listBounce: true,
+      tabMode: 'labels',
+      underFade: true,
+      bgBlur: 0,
+      tabShader: true,
+      tabs: DEFAULT_TABS
+    };
+
+    const saved = JSON.parse(localStorage.getItem(STATE_KEY) || '{}');
+    let state = { ...DEFAULT_STATE, ...saved, tabs: Array.isArray(saved.tabs) ? saved.tabs : DEFAULT_TABS.map((t) => ({ ...t })) };
+    let transactions = JSON.parse(localStorage.getItem(TX_KEY) || 'null') || [
       { id: 1, concept: 'Salario quincenal', amount: 1200, type: 'income' },
       { id: 2, concept: 'Supermercado', amount: 85.5, type: 'expense' },
       { id: 3, concept: 'Transporte', amount: 24, type: 'expense' }
     ];
 
-    function saveAndRender(shouldBounce = true) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
-      const total = transactions.reduce((acc, t) => t.type === 'income' ? acc + t.amount : acc - t.amount, 0);
-      balanceEl.textContent = `${total < 0 ? '-' : ''}$${Math.abs(total).toFixed(2)}`;
+    function hexToRgb(hex) {
+      const n = parseInt(hex.replace('#', ''), 16);
+      return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+    }
 
-      txListEl.innerHTML = '';
-      transactions.forEach((t, idx) => {
-        const li = document.createElement('li');
-        li.className = 'tx-item';
-        li.style.setProperty('--i', Math.min(idx, 10));
-        li.innerHTML = `
-          <span class="tx-concept">${escapeHtml(t.concept)}</span>
-          <span class="tx-amount ${t.type}">${t.type === 'income' ? '+' : '-'}$${Number(t.amount).toFixed(2)}</span>
+    function triggerHaptic() {
+      if (!state.haptic) return;
+      try {
+        if (window.Capacitor?.Plugins?.Haptics) window.Capacitor.Plugins.Haptics.impact({ style: 'LIGHT' });
+        else if (navigator.vibrate) navigator.vibrate(10);
+      } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function applyUI() {
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      const root = document.documentElement;
+      const rgb = hexToRgb(state.accent);
+
+      root.style.setProperty('--accent', state.accent);
+      root.style.setProperty('--accent-rgb', rgb);
+      root.style.setProperty('--income-color', state.incomeColorMode === 'semantic' ? 'var(--semantic-income)' : state.accent);
+
+      const materials = {
+        transparent: { bg: 'rgba(18, 20, 28, 0.56)', elev: 'rgba(28, 31, 42, 0.82)', blur: '26px' },
+        balanced: { bg: 'rgba(15, 18, 28, 0.78)', elev: 'rgba(24, 28, 42, 0.92)', blur: '20px' },
+        solid: { bg: 'rgba(12, 14, 22, 0.94)', elev: 'rgba(20, 23, 35, 0.98)', blur: '12px' }
+      };
+      const mat = materials[state.glassMaterial] || materials.transparent;
+      root.style.setProperty('--glass-bg', mat.bg);
+      root.style.setProperty('--glass-elevated', mat.elev);
+      root.style.setProperty('--glass-blur', mat.blur);
+      root.style.setProperty('--tab-bg-blur', `${Math.round(state.bgBlur * 0.45)}px`);
+      root.style.setProperty('--tab-under-fade', state.underFade ? '0.88' : '0');
+      root.style.setProperty('--tab-shader-opacity', state.tabShader ? '0.45' : '0');
+      root.style.setProperty('--tactile-scale', state.haptic ? '0.94' : '0.99');
+
+      document.getElementById('presetSelect').value = state.preset;
+      document.getElementById('accentColorInput').value = state.accent;
+      document.getElementById('accentHexLabel').textContent = state.accent.toUpperCase();
+      document.getElementById('incomeColorMode').value = state.incomeColorMode;
+      document.getElementById('glassMaterialSelect').value = state.glassMaterial;
+      document.getElementById('hapticToggle').checked = state.haptic;
+      document.getElementById('listBounceToggle').checked = state.listBounce;
+      document.getElementById('underFadeToggle').checked = state.underFade;
+      document.getElementById('bgBlurSlider').value = state.bgBlur;
+      document.getElementById('bgBlurLabel').textContent = `${state.bgBlur}%`;
+      document.getElementById('tabShaderToggle').checked = state.tabShader;
+
+      document.getElementById('modeLabelsCard').classList.toggle('is-selected', state.tabMode === 'labels');
+      document.getElementById('modeIconsCard').classList.toggle('is-selected', state.tabMode === 'icons');
+      document.getElementById('modeLabelsCheck').textContent = state.tabMode === 'labels' ? '✓' : '○';
+      document.getElementById('modeIconsCheck').textContent = state.tabMode === 'icons' ? '✓' : '○';
+
+      renderTabbar();
+      renderTabsEditor();
+      switchView(state.activeTab, false);
+    }
+
+    function renderTabbar() {
+      const bar = document.getElementById('tabbar');
+      bar.classList.toggle('icons-only', state.tabMode === 'icons');
+      bar.innerHTML = '';
+      const visibleTabs = state.tabs.filter((t) => t.visible);
+      if (!visibleTabs.some((t) => t.id === state.activeTab) && visibleTabs[0]) {
+        state.activeTab = visibleTabs[0].id;
+      }
+      visibleTabs.forEach((t) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tab-btn ${t.id === state.activeTab ? 'is-active' : ''}`;
+        btn.innerHTML = `<span class="tab-icon">${t.icon}</span><span class="tab-label">${escapeHtml(t.label)}</span>`;
+        btn.addEventListener('click', () => { triggerHaptic(); switchView(t.id, true); });
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderTabsEditor() {
+      const box = document.getElementById('tabsEditor');
+      box.innerHTML = '';
+      state.tabs.forEach((t, idx) => {
+        const row = document.createElement('div');
+        row.className = 'tab-edit-row';
+        row.innerHTML = `
+          <div class="tab-edit-left">
+            <button type="button" class="check-btn ${t.visible ? 'is-on' : ''}" data-toggle="${idx}">${t.visible ? '✓' : ''}</button>
+            <span>${t.icon} ${escapeHtml(t.label)}</span>
+          </div>
+          <div class="order-btns">
+            <button type="button" class="mini-btn" data-up="${idx}">↑</button>
+            <button type="button" class="mini-btn" data-down="${idx}">↓</button>
+          </div>
         `;
-        txListEl.appendChild(li);
+        box.appendChild(row);
       });
 
-      if (shouldBounce) animateListBounce();
+      box.querySelectorAll('[data-toggle]').forEach((el) => el.addEventListener('click', () => {
+        const i = Number(el.dataset.toggle);
+        const visibleCount = state.tabs.filter((x) => x.visible).length;
+        if (state.tabs[i].visible && visibleCount <= 1) return;
+        state.tabs[i].visible = !state.tabs[i].visible;
+        triggerHaptic();
+        applyUI();
+      }));
+
+      box.querySelectorAll('[data-up]').forEach((el) => el.addEventListener('click', () => {
+        const i = Number(el.dataset.up);
+        if (i <= 0) return;
+        [state.tabs[i - 1], state.tabs[i]] = [state.tabs[i], state.tabs[i - 1]];
+        triggerHaptic();
+        applyUI();
+      }));
+
+      box.querySelectorAll('[data-down]').forEach((el) => el.addEventListener('click', () => {
+        const i = Number(el.dataset.down);
+        if (i >= state.tabs.length - 1) return;
+        [state.tabs[i + 1], state.tabs[i]] = [state.tabs[i], state.tabs[i + 1]];
+        triggerHaptic();
+        applyUI();
+      }));
+    }
+
+    function switchView(viewId, persist = true) {
+      state.activeTab = viewId;
+      if (persist) localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      document.querySelectorAll('.view').forEach((v) => v.classList.remove('is-active'));
+      (document.getElementById(viewId) || document.getElementById('homeView')).classList.add('is-active');
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const match = state.tabs.find((t) => t.id === viewId);
+        btn.classList.toggle('is-active', match && btn.textContent.includes(match.label));
+      });
+      if (viewId === 'homeView' || viewId === 'activityView') animateListBounce();
     }
 
     function animateListBounce() {
-      const items = txListEl.querySelectorAll('.tx-item');
-      items.forEach((el) => {
+      if (!state.listBounce) return;
+      document.querySelectorAll('.tx-item').forEach((el) => {
         el.classList.remove('is-bouncing');
         void el.offsetWidth;
         el.classList.add('is-bouncing');
       });
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function renderTransactions(shouldBounce = false) {
+      localStorage.setItem(TX_KEY, JSON.stringify(transactions));
+      let income = 0, expense = 0;
+      transactions.forEach((t) => { if (t.type === 'income') income += t.amount; else expense += t.amount; });
+      const total = income - expense;
+
+      document.getElementById('balanceValue').textContent = `${total < 0 ? '-' : ''}$${Math.abs(total).toFixed(2)}`;
+      document.getElementById('sumIncome').textContent = `$${income.toFixed(2)}`;
+      document.getElementById('sumExpense').textContent = `$${expense.toFixed(2)}`;
+
+      const fill = (targetId, items) => {
+        const ul = document.getElementById(targetId);
+        ul.innerHTML = '';
+        items.forEach((t, idx) => {
+          const li = document.createElement('li');
+          li.className = 'tx-item';
+          li.style.setProperty('--i', Math.min(idx, 10));
+          li.innerHTML = `<span>${escapeHtml(t.concept)}</span><span class="tx-amount ${t.type}">${t.type === 'income' ? '+' : '-'}$${Number(t.amount).toFixed(2)}</span>`;
+          li.addEventListener('pointerdown', triggerHaptic, { passive: true });
+          ul.appendChild(li);
+        });
+      };
+      fill('txList', transactions.slice(0, 4));
+      fill('txListFull', transactions);
+      if (shouldBounce) animateListBounce();
     }
 
-    formEl.addEventListener('submit', (e) => {
+    document.getElementById('openTabbarSettingsBtn').addEventListener('click', () => { triggerHaptic(); switchView('appearanceView'); });
+    document.getElementById('backHomeBtn').addEventListener('click', () => { triggerHaptic(); switchView('homeView'); });
+    document.getElementById('presetSelect').addEventListener('change', (e) => { state.preset = e.target.value; state.accent = PRESETS[e.target.value] || '#fa2d48'; applyUI(); });
+    document.getElementById('accentColorInput').addEventListener('input', (e) => { state.accent = e.target.value; applyUI(); });
+    document.getElementById('incomeColorMode').addEventListener('change', (e) => { state.incomeColorMode = e.target.value; applyUI(); renderTransactions(false); });
+    document.getElementById('glassMaterialSelect').addEventListener('change', (e) => { state.glassMaterial = e.target.value; applyUI(); });
+    document.getElementById('hapticToggle').addEventListener('change', (e) => { state.haptic = e.target.checked; applyUI(); });
+    document.getElementById('listBounceToggle').addEventListener('change', (e) => { state.listBounce = e.target.checked; applyUI(); animateListBounce(); });
+    document.getElementById('underFadeToggle').addEventListener('change', (e) => { state.underFade = e.target.checked; applyUI(); });
+    document.getElementById('bgBlurSlider').addEventListener('input', (e) => { state.bgBlur = Number(e.target.value); applyUI(); });
+    document.getElementById('tabShaderToggle').addEventListener('change', (e) => { state.tabShader = e.target.checked; applyUI(); });
+    document.getElementById('modeLabelsCard').addEventListener('click', () => { state.tabMode = 'labels'; triggerHaptic(); applyUI(); });
+    document.getElementById('modeIconsCard').addEventListener('click', () => { state.tabMode = 'icons'; triggerHaptic(); applyUI(); });
+
+    document.getElementById('resetAppearanceBtn').addEventListener('click', () => {
+      state = { ...DEFAULT_STATE, tabs: DEFAULT_TABS.map((t) => ({ ...t })) };
+      triggerHaptic();
+      applyUI();
+      renderTransactions(true);
+    });
+
+    document.getElementById('txForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const concept = document.getElementById('conceptInput').value.trim();
       const amount = parseFloat(document.getElementById('amountInput').value);
       const type = document.getElementById('typeInput').value;
       if (!concept || Number.isNaN(amount)) return;
-
       transactions.unshift({ id: Date.now(), concept, amount, type });
-      formEl.reset();
-      saveAndRender(true);
+      e.target.reset();
+      triggerHaptic();
+      renderTransactions(true);
     });
 
-    replayBtn.addEventListener('click', () => animateListBounce());
-
-    saveAndRender(true);
+    applyUI();
+    renderTransactions(true);
   </script>
 </body>
 </html>
