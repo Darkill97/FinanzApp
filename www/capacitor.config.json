@@ -1,1 +1,8 @@
-
+{
+  "appId": "com.finanzapp.local",
+  "appName": "FinanzApp",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
