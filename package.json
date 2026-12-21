@@ -1,0 +1,13 @@
+{
+  "name": "finanzapp",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "cap:sync:ios": "npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/ios": "^6.0.0",
+    "@capacitor/haptics": "^6.0.0"
+  }
+}
