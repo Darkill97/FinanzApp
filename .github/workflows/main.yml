@@ -19,15 +19,20 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Add and sync iOS platform
+        shell: bash
         run: |
+          set -euo pipefail
           if [ ! -d "ios" ]; then
             ./node_modules/.bin/cap add ios
           fi
           ./node_modules/.bin/cap sync ios
 
       - name: Build unsigned archive and Payload IPA
+        shell: bash
         run: |
-          cd ios/App
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/ios/App"
+
           xcodebuild \
             -workspace App.xcworkspace \
             -scheme App \
@@ -36,16 +41,23 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_IDENTITY="" \
             archive -archivePath build/App.xcarchive
 
+          APP_PATH="$(find build/App.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -n 1)"
+          test -n "$APP_PATH"
+          ls -la "$APP_PATH"
+
+          rm -rf build/ipa
           mkdir -p build/ipa/Payload
-          cp -R build/App.xcarchive/Products/Applications/App.app build/ipa/Payload/
-          cd build/ipa
-          zip -r ../../FinanzApp-unsigned.ipa Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+
+          (cd build/ipa && zip -r "$GITHUB_WORKSPACE/FinanzApp-unsigned.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/FinanzApp-unsigned.ipa"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: FinanzApp-unsigned-ipa
-          path: ios/App/build/FinanzApp-unsigned.ipa
+          path: FinanzApp-unsigned.ipa
+          if-no-files-found: error
